@@ -15,8 +15,18 @@ const path = require("path");
 
 const PORT = 17891;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
-const APP_DIR = __dirname;
-const DATA_DIR = path.join(APP_DIR, "data");
+// Chạy dạng file .exe (Node single executable): giao diện nằm sẵn trong file, dữ liệu để cạnh file .exe.
+const sea = (() => { try { const m = require("node:sea"); return m.isSea() ? m : null; } catch { return null; } })();
+const APP_DIR = sea ? path.dirname(process.execPath) : __dirname;
+/** Thư mục data cạnh ứng dụng; nếu không ghi được (ví dụ đặt trong Program Files) thì dùng %LOCALAPPDATA%\Max Proxy. */
+const DATA_DIR = (() => {
+  const local = path.join(APP_DIR, "data");
+  try { fs.mkdirSync(local, { recursive: true }); fs.accessSync(local, fs.constants.W_OK); return local; }
+  catch { return path.join(process.env.LOCALAPPDATA || APP_DIR, "Max Proxy", "data"); }
+})();
+const UI_HTML = () => (sea ? sea.getAsset("ui.html", "utf8") : fs.readFileSync(path.join(APP_DIR, "ui.html"), "utf8"));
+/** Bản .exe không có cửa sổ dòng lệnh: chỉ ghi ra khi có. */
+const log = (...a) => { try { if (process.stdout && process.stdout.writable) console.log(...a); } catch { /* không có console */ } };
 const FILE = path.join(DATA_DIR, "profiles.json");
 const PROFILES_DIR = path.join(DATA_DIR, "profiles");
 const UI_DIR = path.join(DATA_DIR, "_ui");
@@ -435,7 +445,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/" || url.pathname === "/index.html") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-      return res.end(fs.readFileSync(path.join(APP_DIR, "ui.html")));
+      return res.end(UI_HTML());
     }
     send(res, 404, { error: "not found" });
   } catch (e) {
@@ -450,10 +460,10 @@ function showExisting() {
   req.end();
 }
 
-server.on("error", e => { if (e.code === "EADDRINUSE") showExisting(); else { console.error(e); process.exit(1); } });
+server.on("error", e => { if (e.code === "EADDRINUSE") showExisting(); else { log(e); process.exit(1); } });
 server.listen(PORT, "127.0.0.1", () => {
   fs.mkdirSync(PROFILES_DIR, { recursive: true });
-  console.log(`Max Proxy: ${ORIGIN}`);
+  log(`Max Proxy: ${ORIGIN}`);
   if (!process.argv.includes("--no-ui")) openUi();
   // Tự tắt khi cửa sổ app đã đóng và không còn Chrome hồ sơ nào mở (trạm proxy phải sống cùng Chrome).
   setInterval(() => {

@@ -3,9 +3,16 @@
 Ứng dụng nhẹ để **gắn proxy riêng cho từng hồ sơ Chrome** trước khi mở trình duyệt. Mỗi hồ sơ là một Chrome riêng (cookie, đăng nhập, lịch sử tách biệt) và luôn đi qua proxy của nó.
 
 ## Cài đặt
-1. Cài [Google Chrome](https://www.google.com/chrome/) và [Node.js](https://nodejs.org/) (bản LTS).
-2. Tải bản mới nhất: [Max-Proxy.zip](https://github.com/alltoolsmax/Max-Proxy/releases/latest/download/Max-Proxy.zip), giải nén ra một thư mục.
-3. Bấm đúp **Max Proxy.vbs** để mở ứng dụng.
+**Cách 1 – file .exe (khuyên dùng, không cần cài gì thêm):**
+1. Cài [Google Chrome](https://www.google.com/chrome/) nếu máy chưa có.
+2. Tải [Max-Proxy.exe](https://github.com/alltoolsmax/Max-Proxy/releases/latest/download/Max-Proxy.exe), đặt vào một thư mục riêng (ví dụ `D:\Max Proxy`), bấm đúp để mở.
+3. Lần đầu Windows có thể hiện "Windows protected your PC": bấm **More info → Run anyway**.
+
+Hồ sơ được lưu trong thư mục `data` cạnh file .exe (nếu thư mục đó không ghi được thì lưu ở `%LOCALAPPDATA%\Max Proxy`).
+
+**Cách 2 – chạy từ mã nguồn:** cài [Node.js](https://nodejs.org/), tải [Max-Proxy.zip](https://github.com/alltoolsmax/Max-Proxy/releases/latest/download/Max-Proxy.zip), giải nén và bấm đúp **Max Proxy.vbs**.
+
+**Tự build file .exe:** cần Node.js 25.5 trở lên, chạy `powershell -ExecutionPolicy Bypass -File build-exe.ps1` → ra `dist\Max Proxy.exe`.
 
 ## Cách dùng
 - **+ Thêm hồ sơ**: đặt tên, dán proxy vào ô *Dán nhanh* (nhận `host:port`, `host:port:user:pass`, `user:pass@host:port`, `socks5://user:pass@host:port`), bấm *Kiểm tra proxy* rồi *Lưu hồ sơ*.
