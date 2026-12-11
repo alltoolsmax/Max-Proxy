@@ -3,16 +3,16 @@
 Ứng dụng nhẹ để **gắn proxy riêng cho từng hồ sơ Chrome** trước khi mở trình duyệt. Mỗi hồ sơ là một Chrome riêng (cookie, đăng nhập, lịch sử tách biệt) và luôn đi qua proxy của nó.
 
 ## Cài đặt
-**Cách 1 – file .exe (khuyên dùng, không cần cài gì thêm):**
 1. Cài [Google Chrome](https://www.google.com/chrome/) nếu máy chưa có.
-2. Tải [Max-Proxy.exe](https://github.com/alltoolsmax/Max-Proxy/releases/latest/download/Max-Proxy.exe), đặt vào một thư mục riêng (ví dụ `D:\Max Proxy`), bấm đúp để mở.
+2. Tải bộ cài [Max-Proxy-Setup.exe](https://github.com/alltoolsmax/Max-Proxy/releases/latest/download/Max-Proxy-Setup.exe) rồi chạy. Không cần quyền admin.
 3. Lần đầu Windows có thể hiện "Windows protected your PC": bấm **More info → Run anyway**.
+4. Cài xong có biểu tượng **Max Proxy** trên Desktop và trong Start Menu.
 
-Hồ sơ được lưu trong thư mục `data` cạnh file .exe (nếu thư mục đó không ghi được thì lưu ở `%LOCALAPPDATA%\Max Proxy`).
-
-**Cách 2 – chạy từ mã nguồn:** cài [Node.js](https://nodejs.org/), tải [Max-Proxy.zip](https://github.com/alltoolsmax/Max-Proxy/releases/latest/download/Max-Proxy.zip), giải nén và bấm đúp **Max Proxy.vbs**.
-
-**Tự build file .exe:** cần Node.js 25.5 trở lên, chạy `powershell -ExecutionPolicy Bypass -File build-exe.ps1` → ra `dist\Max Proxy.exe`.
+- Ứng dụng được cài vào `%LOCALAPPDATA%\Programs\Max Proxy`, hồ sơ lưu trong thư mục `data` bên trong.
+- **Gỡ cài đặt:** Cài đặt Windows › Ứng dụng › Max Proxy › Gỡ cài đặt. Khi gỡ, ứng dụng hỏi có xoá luôn hồ sơ và danh sách proxy không.
+- Bản chạy rời không cần cài: [Max-Proxy.exe](https://github.com/alltoolsmax/Max-Proxy/releases/latest/download/Max-Proxy.exe).
+- Chạy từ mã nguồn: cài [Node.js](https://nodejs.org/), tải [mã nguồn](https://github.com/alltoolsmax/Max-Proxy/archive/refs/heads/main.zip), bấm đúp **Max Proxy.vbs**.
+- **Build:** đẩy tag `vX.Y.Z` (trùng `VERSION` trong `server.js`), GitHub Actions sẽ build bộ cài, bản chạy rời và `latest.json` rồi tạo Release. Build trên máy: `build-setup.ps1` (cần Node.js 25.5+ và Inno Setup 6).
 
 ## Cách dùng
 - **+ Thêm hồ sơ**: đặt tên, dán proxy vào ô *Dán nhanh* (nhận `host:port`, `host:port:user:pass`, `user:pass@host:port`, `socks5://user:pass@host:port`), bấm *Kiểm tra proxy* rồi *Lưu hồ sơ*.
@@ -27,7 +27,7 @@ Hồ sơ được lưu trong thư mục `data` cạnh file .exe (nếu thư mụ
 - Ứng dụng tự tắt khi đóng cửa sổ và không còn Chrome hồ sơ nào mở.
 
 ## Cập nhật online
-Bản .exe (từ 1.3.0) tự hỏi bản mới khi mở và mỗi 6 giờ. Có bản mới thì hiện thanh **Có bản mới** ở đầu cửa sổ: bấm **Cập nhật ngay**, ứng dụng tự tải, kiểm SHA-256, thay file rồi mở lại (hồ sơ và proxy giữ nguyên). Cần đóng hết Chrome của các hồ sơ trước khi cập nhật. Bấm số phiên bản dưới tên ứng dụng để kiểm tra ngay.
+Ứng dụng tự hỏi bản mới khi mở và mỗi 6 giờ. Có bản mới thì hiện thanh **Có bản mới** ở đầu cửa sổ: bấm **Cập nhật ngay**, ứng dụng tự tải bộ cài, kiểm SHA-256, cài đè rồi mở lại (hồ sơ và proxy giữ nguyên). Cần đóng hết Chrome của các hồ sơ trước khi cập nhật. Bấm số phiên bản dưới tên ứng dụng để kiểm tra ngay.
 
 Để đếm số máy đang dùng, ứng dụng gửi về máy chủ cập nhật: mã máy đã băm (không đọc ngược được), phiên bản và hệ điều hành. Không gửi proxy, hồ sơ hay trang đã mở.
 

@@ -1,0 +1,60 @@
+# Build Max Proxy (Max-Proxy-Setup.exe + Max-Proxy.exe portable + latest.json) and publish a GitHub Release.
+# Start: push a tag vX.Y.Z (matching VERSION in server.js), or run by hand (Actions > Build > Run workflow).
+name: Build
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a GitHub Release (empty = test build, files kept as artifact)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File build-setup.ps1
+
+      - name: Pack
+        shell: pwsh
+        run: |
+          $ver = [regex]::Match((Get-Content server.js -Raw), 'const VERSION = "([0-9.]+)"').Groups[1].Value
+          "VERSION=$ver" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item dist\Max-Proxy-Setup.exe, dist\latest.json out\
+          Copy-Item 'dist\Max Proxy.exe' out\Max-Proxy.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: max-proxy-${{ env.VERSION }}
+          path: out/*
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v$env:VERSION"
+          if ($env:GITHUB_REF -like 'refs/tags/*' -and $env:GITHUB_REF_NAME -ne $tag) { throw "Tag $env:GITHUB_REF_NAME khác VERSION $env:VERSION trong server.js" }
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) { gh release upload $tag out\Max-Proxy-Setup.exe out\latest.json out\Max-Proxy.exe --clobber }
+          else { gh release create $tag out\Max-Proxy-Setup.exe out\latest.json out\Max-Proxy.exe --title "Max Proxy $env:VERSION" --notes "Cài lần đầu: tải Max-Proxy-Setup.exe. Bản đã cài tự cập nhật trong app." }

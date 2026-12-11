@@ -1,5 +1,5 @@
 # Builds dist\Max Proxy.exe: one file with Node.js inside (Node single executable application).
-#  1. Draws the app icon (dist\icon.ico).
+#  1. Makes the app icon (dist\icon.ico) from assets\logo.png.
 #  2. Copies node.exe and swaps its icon for ours (Windows resource API, no extra tools).
 #  3. node --build-sea puts server.js + ui.html into that copy.
 #  4. Marks the exe as a windowed program, so no black console window appears.
@@ -12,20 +12,13 @@ New-Item -ItemType Directory -Force $work | Out-Null
 
 # ---------- 1. Icon ----------
 Add-Type -AssemblyName System.Drawing
+# App logo: assets\logo.png (512 px, transparent rounded corners), scaled to each icon size.
+$logo = [System.Drawing.Image]::FromFile((Join-Path $root 'assets\logo.png'))
 function New-IconPng([int]$s) {
-  $bmp = New-Object System.Drawing.Bitmap $s, $s
+  $bmp = New-Object System.Drawing.Bitmap $s, $s, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.SmoothingMode = 'AntiAlias'; $g.TextRenderingHint = 'AntiAliasGridFit'
-  $r = [single]($s * 0.22)
-  $path = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $w = [single]($s - 1)
-  $path.AddArc(0, 0, 2*$r, 2*$r, 180, 90); $path.AddArc($w - 2*$r, 0, 2*$r, 2*$r, 270, 90)
-  $path.AddArc($w - 2*$r, $w - 2*$r, 2*$r, 2*$r, 0, 90); $path.AddArc(0, $w - 2*$r, 2*$r, 2*$r, 90, 90); $path.CloseFigure()
-  $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush ([System.Drawing.PointF]::new(0,0)), ([System.Drawing.PointF]::new($s,$s)), ([System.Drawing.Color]::FromArgb(6,182,212)), ([System.Drawing.Color]::FromArgb(99,102,241))
-  $g.FillPath($brush, $path)
-  $font = New-Object System.Drawing.Font 'Segoe UI', ([single]($s * 0.62)), ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
-  $fmt = New-Object System.Drawing.StringFormat; $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
-  $g.DrawString('P', $font, [System.Drawing.Brushes]::White, (New-Object System.Drawing.RectangleF 0, ([single]($s * 0.03)), $s, $s), $fmt)
+  $g.InterpolationMode = 'HighQualityBicubic'; $g.SmoothingMode = 'AntiAlias'; $g.PixelOffsetMode = 'HighQuality'; $g.CompositingQuality = 'HighQuality'
+  $g.DrawImage($logo, 0, 0, $s, $s)
   $g.Dispose()
   $ms = New-Object System.IO.MemoryStream
   $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
@@ -47,6 +40,7 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
 }
 foreach ($p in $pngs) { $bw.Write($p) }
 [System.IO.File]::WriteAllBytes((Join-Path $dist 'icon.ico'), $ico.ToArray())
+$logo.Dispose()
 
 # ---------- 2. node.exe with our icon ----------
 Add-Type -TypeDefinition @'
@@ -98,7 +92,7 @@ $exe = Join-Path $dist 'Max Proxy.exe'
 $cfg = @{
   main = (Join-Path $root 'server.js'); output = $exe; executable = $base
   disableExperimentalSEAWarning = $true; useSnapshot = $false; useCodeCache = $false
-  assets = @{ 'ui.html' = (Join-Path $root 'ui.html') }
+  assets = @{ 'ui.html' = (Join-Path $root 'ui.html'); 'logo.png' = (Join-Path $root 'assets\logo.png') }
 } | ConvertTo-Json
 $cfgFile = Join-Path $work 'sea-config.json'
 [System.IO.File]::WriteAllText($cfgFile, $cfg, (New-Object System.Text.UTF8Encoding $false))
@@ -114,15 +108,5 @@ $bytes[$sub] = 2; $bytes[$sub + 1] = 0
 
 Remove-Item $work -Recurse -Force
 
-# ---------- 5. latest.json (admin page > Max Proxy > "Phat hanh nhanh tu GitHub" reads it) ----------
 $ver = [regex]::Match((Get-Content (Join-Path $root 'server.js') -Raw), 'const VERSION = "([0-9.]+)"').Groups[1].Value
-$latest = [ordered]@{
-  'win-x64' = [ordered]@{
-    version = $ver
-    url = "https://github.com/alltoolsmax/Max-Proxy/releases/download/v$ver/Max-Proxy.exe"
-    sha256 = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-    size = (Get-Item $exe).Length
-  }
-} | ConvertTo-Json
-[System.IO.File]::WriteAllText((Join-Path $dist 'latest.json'), $latest, (New-Object System.Text.UTF8Encoding $false))
-"Built: $exe v$ver ($([math]::Round((Get-Item $exe).Length / 1MB)) MB) + dist\latest.json"
+"Built: $exe v$ver ($([math]::Round((Get-Item $exe).Length / 1MB)) MB)"

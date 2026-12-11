@@ -3,13 +3,22 @@
 <head>
 <meta charset="utf-8">
 <title>Max Proxy</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2306b6d4'/%3E%3Cstop offset='1' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='45' font-family='Segoe UI,Arial' font-size='38' font-weight='800' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="/logo.png">
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#0b0f1a;color:#e5e7eb;font-size:14px}
   .wrap{max-width:980px;margin:0 auto;padding:22px}
   header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#6366f1);display:grid;place-items:center;font-weight:800;color:#fff}
+  /* Logo có viền neon chạy vòng quanh */
+  .logo{position:relative;width:64px;height:64px;flex:none;border-radius:14px;padding:2px;overflow:hidden;
+    animation:glow 2.4s ease-in-out infinite}
+  .logo::before{content:"";position:absolute;inset:-60%;
+    background:conic-gradient(from 0deg,transparent 0 55%,#22d3ee 70%,#6366f1 80%,#a855f7 88%,#ec4899 94%,transparent 100%);
+    animation:spin 2.4s linear infinite}
+  .logo img{position:relative;display:block;width:100%;height:100%;border-radius:12px;background:#0b0f1a}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes glow{0%,100%{box-shadow:0 0 10px rgba(34,211,238,.45),0 0 22px rgba(99,102,241,.25)}50%{box-shadow:0 0 14px rgba(168,85,247,.6),0 0 30px rgba(236,72,153,.3)}}
+  @media (prefers-reduced-motion:reduce){.logo,.logo::before{animation:none}}
   h1{font-size:19px;margin:0}
   .sub{font-size:12px;color:rgba(255,255,255,.5)}
   .sp{flex:1}
@@ -61,7 +70,7 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="logo">P</div>
+    <div class="logo"><img src="/logo.png" alt="Max Proxy"></div>
     <div>
       <h1>Max Proxy</h1>
       <div class="sub">Mỗi hồ sơ một Chrome riêng + một proxy riêng · lưu trên máy · <span id="ver" title="Bấm để kiểm tra bản mới" style="cursor:pointer;text-decoration:underline dotted" onclick="checkNow()"></span></div>
@@ -366,7 +375,7 @@ async function loadApp() {
   }
 }
 async function doUpdate() {
-  if (APP.selfUpdate && !confirm(`Cập nhật lên Max Proxy v${APP.update.version}?\nỨng dụng sẽ tự tải, thay file rồi mở lại (hồ sơ và proxy giữ nguyên).`)) return;
+  if (APP.selfUpdate && !confirm(`Cập nhật lên Max Proxy v${APP.update.version}?\nỨng dụng sẽ tự tải bộ cài, cài đè rồi mở lại (hồ sơ và proxy giữ nguyên).`)) return;
   try { APP = await call("POST", "/api/app/update"); if (APP.opened) say("Đã mở trang tải bản mới."); } catch (e) { say(e.message, true); }
   loadApp();
 }

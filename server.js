@@ -13,8 +13,9 @@ const { spawn, spawnSync } = require("child_process");
 const { randomUUID, createHash } = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const os = require("os");
 
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const PORT = 17891;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 // Chạy dạng file .exe (Node single executable): giao diện nằm sẵn trong file, dữ liệu để cạnh file .exe.
@@ -26,6 +27,7 @@ const DATA_DIR = (() => {
   try { fs.mkdirSync(local, { recursive: true }); fs.accessSync(local, fs.constants.W_OK); return local; }
   catch { return path.join(process.env.LOCALAPPDATA || APP_DIR, "Max Proxy", "data"); }
 })();
+const LOGO = () => (sea ? Buffer.from(sea.getAsset("logo.png")) : fs.readFileSync(path.join(APP_DIR, "assets", "logo.png")));
 const UI_HTML = () => (sea ? sea.getAsset("ui.html", "utf8") : fs.readFileSync(path.join(APP_DIR, "ui.html"), "utf8"));
 /** Bản .exe không có cửa sổ dòng lệnh: chỉ ghi ra khi có. */
 const log = (...a) => { try { if (process.stdout && process.stdout.writable) console.log(...a); } catch { /* không có console */ } };
@@ -402,49 +404,64 @@ function download(url, dest, hops = 0) {
   });
 }
 
+/** Bản đã cài bằng bộ cài (có file gỡ cài đặt cạnh .exe). Bản chạy rời (portable) cập nhật thì được cài vào thư mục mặc định. */
+const INSTALLED = !!sea && fs.existsSync(path.join(APP_DIR, "unins000.exe"));
+const INSTALL_DIR = INSTALLED ? APP_DIR : path.join(process.env.LOCALAPPDATA || os.homedir(), "Programs", "Max Proxy");
+
 async function startUpdate() {
   const u = app.update;
   if (!u) throw new UserError("Đang dùng bản mới nhất.");
   if (app.job && app.job.phase !== "error") throw new UserError("Đang cập nhật.");
   if ([...browsers.keys()].some(isOpen)) throw new UserError("Hãy đóng hết Chrome của các hồ sơ trước khi cập nhật.");
-  const exe = process.execPath;
-  const tmp = `${exe}.new`;
-  try { fs.accessSync(path.dirname(exe), fs.constants.W_OK); }
-  catch { throw new UserError("Thư mục chứa Max Proxy không cho ghi file. Hãy tải bản mới ở trang GitHub và chép đè lên."); }
+  const setup = path.join(os.tmpdir(), `Max-Proxy-Setup-${u.version}.exe`);
   app.job = { phase: "download", got: 0, total: u.size, error: "" };
   try {
-    const sha = await download(u.url, tmp);
+    const sha = await download(u.url, setup);
     if (u.sha256 && sha !== u.sha256) throw new Error("file tải về bị lỗi (sai SHA-256), hãy thử lại");
-    if (u.size && fs.statSync(tmp).size !== u.size) throw new Error("file tải về không đủ dung lượng, hãy thử lại");
+    if (u.size && fs.statSync(setup).size !== u.size) throw new Error("file tải về không đủ dung lượng, hãy thử lại");
   } catch (e) {
-    try { fs.rmSync(tmp, { force: true }); } catch { /* bỏ qua */ }
+    try { fs.rmSync(setup, { force: true }); } catch { /* bỏ qua */ }
     app.job = { ...app.job, phase: "error", error: e.message };
     throw new UserError(`Cập nhật lỗi: ${e.message}`);
   }
   app.job.phase = "restart";
-  // Thay file .exe sau khi app này thoát, rồi mở lại bản mới. Dùng cmd (PowerShell tách riêng khỏi app không chạy được).
-  const bat = path.join(DATA_DIR, "update.cmd");
+  // Sau khi app này thoát: chạy bộ cài im lặng vào đúng thư mục, rồi mở lại app. Dùng cmd (PowerShell tách riêng khỏi app không chạy được).
+  const bat = path.join(os.tmpdir(), "max-proxy-update.cmd");
   fs.writeFileSync(bat, [
     "@echo off",
     ":wait",
     'tasklist /FI "PID eq %MP_PID%" 2>nul | find "%MP_PID%" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)',
-    "set n=0",
-    ":move",
-    'move /y "%MP_NEW%" "%MP_EXE%" >nul 2>&1 && goto run',
-    "set /a n+=1",
-    "if %n% lss 40 (ping -n 2 127.0.0.1 >nul & goto move)",
-    ":run",
-    'start "" "%MP_EXE%"',
+    'start "" /wait "%MP_SETUP%" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /DIR="%MP_DIR%"',
+    'del "%MP_SETUP%" >nul 2>&1',
+    "if not defined MP_OLD goto plain",
+    'start "" "%MP_DIR%\\Max Proxy.exe" --import-data "%MP_OLD%"',
+    "goto end",
+    ":plain",
+    'start "" "%MP_DIR%\\Max Proxy.exe"',
+    ":end",
     '(goto) 2>nul & del "%~f0"',
     "",
   ].join("\r\n"));
-  spawn("cmd.exe", ["/d", "/c", bat], {
-    env: { ...process.env, MP_PID: String(process.pid), MP_NEW: tmp, MP_EXE: exe }, detached: true, stdio: "ignore", windowsHide: true,
-  }).unref();
+  const env = { ...process.env, MP_PID: String(process.pid), MP_SETUP: setup, MP_DIR: INSTALL_DIR };
+  delete env.MP_OLD;
+  // Bản chạy rời: hồ sơ đang nằm cạnh file .exe cũ, mang sang bản cài.
+  if (!INSTALLED && path.resolve(DATA_DIR) !== path.resolve(path.join(INSTALL_DIR, "data"))) env.MP_OLD = DATA_DIR;
+  spawn("cmd.exe", ["/d", "/c", bat], { env, detached: true, stdio: "ignore", windowsHide: true }).unref();
   setTimeout(() => {
     if (uiProc && uiProc.exitCode === null) spawnSync("taskkill", ["/PID", String(uiProc.pid), "/T", "/F"], { windowsHide: true });
     process.exit(0);
   }, 1500);
+}
+
+/** Bản chạy rời vừa được cài: chép hồ sơ và proxy từ thư mục cũ sang (chỉ khi bản cài chưa có gì). */
+function importData() {
+  const k = process.argv.indexOf("--import-data");
+  const from = k > 0 ? process.argv[k + 1] : "";
+  if (!from || path.resolve(from) === path.resolve(DATA_DIR) || !fs.existsSync(path.join(from, "profiles.json")) || fs.existsSync(FILE)) return;
+  const skip = path.join(path.resolve(from), "_ui");
+  try {
+    fs.cpSync(from, DATA_DIR, { recursive: true, filter: s => { const r = path.resolve(s); return r !== skip && !r.startsWith(skip + path.sep); } });
+  } catch (e) { log(`import: ${e.message}`); }
 }
 
 function appInfo() {
@@ -596,6 +613,10 @@ const server = http.createServer(async (req, res) => {
       if (req.method === "GET" && req.headers["sec-fetch-site"] && req.headers["sec-fetch-site"] !== "same-origin") return send(res, 403, { error: "forbidden" });
       return await api(req, res, url);
     }
+    if (url.pathname === "/logo.png") {
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "max-age=86400" });
+      return res.end(LOGO());
+    }
     if (url.pathname === "/" || url.pathname === "/index.html") {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(UI_HTML());
@@ -615,13 +636,14 @@ function showExisting() {
 
 server.on("error", e => { if (e.code === "EADDRINUSE") showExisting(); else { log(e); process.exit(1); } });
 server.listen(PORT, "127.0.0.1", () => {
+  importData();
   fs.mkdirSync(PROFILES_DIR, { recursive: true });
   log(`Max Proxy: ${ORIGIN}`);
   if (!process.argv.includes("--no-ui")) openUi();
   // Báo máy đang dùng (mỗi 30 phút) và hỏi bản mới (mỗi 6 giờ).
   ping(); setInterval(ping, 30 * 60 * 1000);
   setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 6 * 60 * 60 * 1000);
-  // Bản cũ còn sót lại sau lần cập nhật lỗi.
+  // File của cách cập nhật cũ (1.3.0) còn sót lại.
   if (sea) try { fs.rmSync(`${process.execPath}.new`, { force: true }); } catch { /* bỏ qua */ }
   // Tự tắt khi cửa sổ app đã đóng và không còn Chrome hồ sơ nào mở (trạm proxy phải sống cùng Chrome).
   setInterval(() => {
