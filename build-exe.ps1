@@ -113,4 +113,16 @@ $bytes[$sub] = 2; $bytes[$sub + 1] = 0
 [System.IO.File]::WriteAllBytes($exe, $bytes)
 
 Remove-Item $work -Recurse -Force
-"Built: $exe ($([math]::Round((Get-Item $exe).Length / 1MB)) MB)"
+
+# ---------- 5. latest.json (admin page > Max Proxy > "Phat hanh nhanh tu GitHub" reads it) ----------
+$ver = [regex]::Match((Get-Content (Join-Path $root 'server.js') -Raw), 'const VERSION = "([0-9.]+)"').Groups[1].Value
+$latest = [ordered]@{
+  'win-x64' = [ordered]@{
+    version = $ver
+    url = "https://github.com/alltoolsmax/Max-Proxy/releases/download/v$ver/Max-Proxy.exe"
+    sha256 = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+    size = (Get-Item $exe).Length
+  }
+} | ConvertTo-Json
+[System.IO.File]::WriteAllText((Join-Path $dist 'latest.json'), $latest, (New-Object System.Text.UTF8Encoding $false))
+"Built: $exe v$ver ($([math]::Round((Get-Item $exe).Length / 1MB)) MB) + dist\latest.json"

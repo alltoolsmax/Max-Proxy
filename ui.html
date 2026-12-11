@@ -51,6 +51,9 @@
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;max-width:640px;padding:10px 14px;border-radius:9px;font-size:13px;display:none;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.5)}
   .toast.good{background:#052e1a;border:1px solid rgba(34,197,94,.45);color:#86efac}
   .toast.err{background:#2a0b0b;border:1px solid rgba(248,113,113,.5);color:#fca5a5}
+  .upd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 14px;border-radius:10px;margin-bottom:14px;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.45);font-size:13px}
+  .upd .bar2{flex:1 1 200px;height:8px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}
+  .upd .bar2 i{display:block;height:100%;background:linear-gradient(90deg,#06b6d4,#6366f1)}
   .empty{text-align:center;padding:40px 10px;color:rgba(255,255,255,.5);font-size:13px;line-height:1.7}
   .result{margin-top:10px;font-size:12.5px}
 </style>
@@ -61,13 +64,15 @@
     <div class="logo">P</div>
     <div>
       <h1>Max Proxy</h1>
-      <div class="sub">Mỗi hồ sơ một Chrome riêng + một proxy riêng · lưu trên máy</div>
+      <div class="sub">Mỗi hồ sơ một Chrome riêng + một proxy riêng · lưu trên máy · <span id="ver" title="Bấm để kiểm tra bản mới" style="cursor:pointer;text-decoration:underline dotted" onclick="checkNow()"></span></div>
     </div>
     <div class="sp"></div>
     <button class="shop" onclick="shop()" title="Mở https://proxy.info.vn/ trong trình duyệt"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Mua Proxy giá rẻ</button>
     <button class="btn" onclick="showImport()">Nhập nhiều proxy</button>
     <button class="btn primary" onclick="showForm(null)">+ Thêm hồ sơ</button>
   </header>
+
+  <div id="upd" style="display:none" class="upd"></div>
 
   <div class="warn" id="noChrome" style="display:none;margin:0 0 14px">Không tìm thấy Google Chrome trên máy. Hãy cài Chrome để mở được trình duyệt cho hồ sơ.</div>
 
@@ -339,8 +344,41 @@ async function doImport() {
   } catch (e) { say(e.message, true); }
 }
 
+/* ── Cập nhật online ── */
+let APP = null, wasRestarting = false;
+async function loadApp() {
+  try { APP = await call("GET", "/api/app"); } catch { if (wasRestarting) $("upd").innerHTML = "<b>Đang mở lại bản mới…</b>"; return; }
+  $("ver").textContent = `v${APP.version}`;
+  const u = APP.update, j = APP.job, box = $("upd");
+  if (!u) { box.style.display = "none"; return; }
+  box.style.display = "flex";
+  if (j && j.phase === "download") {
+    const pct = j.total ? Math.min(100, Math.round(j.got / j.total * 100)) : 0;
+    box.innerHTML = `<b>Đang tải Max Proxy v${esc(u.version)}…</b><div class="bar2"><i style="width:${pct}%"></i></div><span>${pct}%</span>`;
+  } else if (j && j.phase === "restart") {
+    wasRestarting = true;
+    box.innerHTML = "<b>Đã tải xong, đang mở lại bản mới…</b>";
+  } else {
+    box.innerHTML = `<div style="flex:1;min-width:0"><b>Có bản mới v${esc(u.version)}</b>${u.mandatory ? ' <span class="tag bad">bắt buộc</span>' : ""}
+      <span style="color:rgba(255,255,255,.6)"> · bạn đang dùng v${esc(APP.version)}</span>${u.notes ? `<div style="color:rgba(255,255,255,.7);margin-top:3px">${esc(u.notes)}</div>` : ""}
+      ${j && j.phase === "error" ? `<div style="color:#f87171;margin-top:3px">Lần trước lỗi: ${esc(j.error)}</div>` : ""}</div>
+      <button class="btn primary" onclick="doUpdate()">${APP.selfUpdate ? "Cập nhật ngay" : "Tải bản mới"}</button>`;
+  }
+}
+async function doUpdate() {
+  if (APP.selfUpdate && !confirm(`Cập nhật lên Max Proxy v${APP.update.version}?\nỨng dụng sẽ tự tải, thay file rồi mở lại (hồ sơ và proxy giữ nguyên).`)) return;
+  try { APP = await call("POST", "/api/app/update"); if (APP.opened) say("Đã mở trang tải bản mới."); } catch (e) { say(e.message, true); }
+  loadApp();
+}
+async function checkNow() {
+  try { APP = await call("POST", "/api/app/check"); say(APP.update ? `Có bản mới v${APP.update.version}.` : `Đang dùng bản mới nhất (v${APP.version}).`); } catch (e) { say(e.message, true); }
+  loadApp();
+}
+
 load();
+loadApp();
 setInterval(() => { if (!profiles.some(a => a.checking)) load(); }, 3000);
+setInterval(loadApp, 1500);
 </script>
 </body>
 </html>

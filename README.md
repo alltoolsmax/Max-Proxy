@@ -26,4 +26,9 @@ Hồ sơ được lưu trong thư mục `data` cạnh file .exe (nếu thư mụ
 - Hồ sơ và proxy lưu trong thư mục `data/` cạnh ứng dụng, chỉ trên máy của bạn. Mật khẩu proxy không hiện lại trên màn hình.
 - Ứng dụng tự tắt khi đóng cửa sổ và không còn Chrome hồ sơ nào mở.
 
+## Cập nhật online
+Bản .exe (từ 1.3.0) tự hỏi bản mới khi mở và mỗi 6 giờ. Có bản mới thì hiện thanh **Có bản mới** ở đầu cửa sổ: bấm **Cập nhật ngay**, ứng dụng tự tải, kiểm SHA-256, thay file rồi mở lại (hồ sơ và proxy giữ nguyên). Cần đóng hết Chrome của các hồ sơ trước khi cập nhật. Bấm số phiên bản dưới tên ứng dụng để kiểm tra ngay.
+
+Để đếm số máy đang dùng, ứng dụng gửi về máy chủ cập nhật: mã máy đã băm (không đọc ngược được), phiên bản và hệ điều hành. Không gửi proxy, hồ sơ hay trang đã mở.
+
 © 2026 Huỳnh Xuyên Sơn (Mr. Huỳnh) · mrhuynh.net

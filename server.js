@@ -7,12 +7,14 @@
  */
 "use strict";
 const http = require("http");
+const https = require("https");
 const net = require("net");
 const { spawn, spawnSync } = require("child_process");
-const { randomUUID } = require("crypto");
+const { randomUUID, createHash } = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
+const VERSION = "1.3.0";
 const PORT = 17891;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 // Chạy dạng file .exe (Node single executable): giao diện nằm sẵn trong file, dữ liệu để cạnh file .exe.
@@ -313,6 +315,142 @@ async function runCheck(id, throwOnFail) {
   return check;
 }
 
+/* ───────────── Đếm máy + cập nhật online (trang quản trị chung active.mrhuynh.net › 🌐 Max Proxy) ───────────── */
+const UPDATE_API = process.env.MAXPROXY_API || "https://active.mrhuynh.net/maxproxy/v1/app";
+const RELEASES_PAGE = "https://github.com/alltoolsmax/Max-Proxy/releases/latest";
+// Chỉ gửi: mã máy đã băm, phiên bản, hệ điều hành. Không gửi proxy hay hồ sơ. MAXPROXY_OFFLINE=1 để tắt (khi thử).
+const OFFLINE = process.env.MAXPROXY_OFFLINE === "1";
+const app = { shop: PROXY_SHOP, update: null, job: null };
+
+/** Mã máy: MachineGuid của Windows, băm SHA-256 (không gửi mã gốc). */
+const MACHINE = (() => {
+  let guid = "";
+  try {
+    const r = spawnSync("reg", ["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid"], { windowsHide: true, encoding: "utf8" });
+    guid = ((r.stdout || "").match(/MachineGuid\s+REG_SZ\s+(\S+)/) || [])[1] || "";
+  } catch { /* không đọc được */ }
+  if (!guid) {
+    const f = path.join(DATA_DIR, "machine-id");
+    try { guid = fs.readFileSync(f, "utf8").trim(); } catch { guid = randomUUID(); try { fs.writeFileSync(f, guid); } catch { /* bỏ qua */ } }
+  }
+  return createHash("sha256").update(`maxproxy:${guid}`).digest("hex").slice(0, 32);
+})();
+
+const newer = (a, b) => {
+  const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
+  return false;
+};
+
+function getJson(url) {
+  return new Promise((resolve, reject) => {
+    const req = web(url).get(url, { headers: { "User-Agent": `MaxProxy/${VERSION}` }, timeout: 15_000 }, res => {
+      let s = "";
+      res.setEncoding("utf8");
+      res.on("data", d => { s += d; if (s.length > 200_000) req.destroy(); });
+      res.on("end", () => { try { resolve(JSON.parse(s)); } catch { reject(new Error(`máy chủ trả lời lạ (HTTP ${res.statusCode})`)); } });
+    });
+    req.on("timeout", () => req.destroy(new Error("hết thời gian")));
+    req.on("error", reject);
+  });
+}
+/** https cho máy chủ thật; http chỉ cho 127.0.0.1 (máy chủ thử trên máy). */
+const okUrl = u => /^https:\/\/[^\s"<>]+$/.test(u) || /^http:\/\/127\.0\.0\.1[:/]/.test(u);
+const web = u => (u.startsWith("http:") ? http : https);
+const query = extra => `os=win&arch=x64&v=${VERSION}${extra}`;
+
+async function ping() {
+  if (OFFLINE) return;
+  try { await getJson(`${UPDATE_API}/ping?${query(`&m=${MACHINE}`)}`); } catch { /* mất mạng: lần sau */ }
+}
+
+async function checkUpdate() {
+  if (OFFLINE) return;
+  try {
+    const j = await getJson(`${UPDATE_API}/version?${query(`&iid=${MACHINE}`)}`);
+    if (!j || !j.ok) return;
+    if (j.links && /^https:\/\/[^\s"<>]+$/.test(j.links.shop || "")) app.shop = j.links.shop;
+    app.update = j.version && j.url && okUrl(j.url) && newer(j.version, VERSION)
+      ? { version: j.version, url: j.url, sha256: String(j.sha256 || "").toLowerCase(), size: Number(j.size) || 0, notes: j.notes || "", mandatory: !!j.mandatory }
+      : null;
+    // Bắt buộc: tự cập nhật, nhưng chỉ khi không có Chrome hồ sơ nào đang mở (trạm proxy phải sống cùng Chrome).
+    if (app.update && app.update.mandatory && sea && !app.job && ![...browsers.keys()].some(isOpen)) startUpdate().catch(() => {});
+  } catch { /* mất mạng: lần sau */ }
+}
+
+/** Tải file (theo chuyển hướng của GitHub) vào dest, báo tiến độ vào app.job. */
+function download(url, dest, hops = 0) {
+  return new Promise((resolve, reject) => {
+    if (hops > 6) return reject(new Error("chuyển hướng quá nhiều"));
+    const req = web(url).get(url, { headers: { "User-Agent": `MaxProxy/${VERSION}` }, timeout: 60_000 }, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        return resolve(download(new URL(res.headers.location, url).href, dest, hops + 1));
+      }
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error(`không tải được bản mới (HTTP ${res.statusCode})`)); }
+      app.job.total = Number(res.headers["content-length"]) || app.job.total;
+      const hash = createHash("sha256");
+      const out = fs.createWriteStream(dest);
+      res.on("data", d => { hash.update(d); app.job.got += d.length; });
+      res.pipe(out);
+      out.on("finish", () => resolve(hash.digest("hex")));
+      out.on("error", reject);
+      res.on("error", reject);
+    });
+    req.on("timeout", () => req.destroy(new Error("mạng chậm, hết thời gian tải")));
+    req.on("error", reject);
+  });
+}
+
+async function startUpdate() {
+  const u = app.update;
+  if (!u) throw new UserError("Đang dùng bản mới nhất.");
+  if (app.job && app.job.phase !== "error") throw new UserError("Đang cập nhật.");
+  if ([...browsers.keys()].some(isOpen)) throw new UserError("Hãy đóng hết Chrome của các hồ sơ trước khi cập nhật.");
+  const exe = process.execPath;
+  const tmp = `${exe}.new`;
+  try { fs.accessSync(path.dirname(exe), fs.constants.W_OK); }
+  catch { throw new UserError("Thư mục chứa Max Proxy không cho ghi file. Hãy tải bản mới ở trang GitHub và chép đè lên."); }
+  app.job = { phase: "download", got: 0, total: u.size, error: "" };
+  try {
+    const sha = await download(u.url, tmp);
+    if (u.sha256 && sha !== u.sha256) throw new Error("file tải về bị lỗi (sai SHA-256), hãy thử lại");
+    if (u.size && fs.statSync(tmp).size !== u.size) throw new Error("file tải về không đủ dung lượng, hãy thử lại");
+  } catch (e) {
+    try { fs.rmSync(tmp, { force: true }); } catch { /* bỏ qua */ }
+    app.job = { ...app.job, phase: "error", error: e.message };
+    throw new UserError(`Cập nhật lỗi: ${e.message}`);
+  }
+  app.job.phase = "restart";
+  // Thay file .exe sau khi app này thoát, rồi mở lại bản mới. Dùng cmd (PowerShell tách riêng khỏi app không chạy được).
+  const bat = path.join(DATA_DIR, "update.cmd");
+  fs.writeFileSync(bat, [
+    "@echo off",
+    ":wait",
+    'tasklist /FI "PID eq %MP_PID%" 2>nul | find "%MP_PID%" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)',
+    "set n=0",
+    ":move",
+    'move /y "%MP_NEW%" "%MP_EXE%" >nul 2>&1 && goto run',
+    "set /a n+=1",
+    "if %n% lss 40 (ping -n 2 127.0.0.1 >nul & goto move)",
+    ":run",
+    'start "" "%MP_EXE%"',
+    '(goto) 2>nul & del "%~f0"',
+    "",
+  ].join("\r\n"));
+  spawn("cmd.exe", ["/d", "/c", bat], {
+    env: { ...process.env, MP_PID: String(process.pid), MP_NEW: tmp, MP_EXE: exe }, detached: true, stdio: "ignore", windowsHide: true,
+  }).unref();
+  setTimeout(() => {
+    if (uiProc && uiProc.exitCode === null) spawnSync("taskkill", ["/PID", String(uiProc.pid), "/T", "/F"], { windowsHide: true });
+    process.exit(0);
+  }, 1500);
+}
+
+function appInfo() {
+  return { version: VERSION, update: app.update, job: app.job, shop: app.shop, selfUpdate: !!sea };
+}
+
 /* ───────────── Máy chủ giao diện ───────────── */
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -367,9 +505,24 @@ async function api(req, res, url) {
     return send(res, 200, { made: made.length, bad });
   }
   if (parts[1] === "shop" && m === "POST") {
-    // Trang mua proxy: mở trong trình duyệt mặc định của máy (địa chỉ cố định).
-    spawn("cmd", ["/c", "start", "", PROXY_SHOP], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
+    // Trang mua proxy (link đặt ở trang quản trị, mặc định proxy.info.vn): mở trong trình duyệt mặc định của máy.
+    spawn("cmd", ["/c", "start", "", app.shop], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
     return send(res, 200, { ok: true });
+  }
+  if (parts[1] === "app" && parts.length === 2 && m === "GET") return send(res, 200, appInfo());
+  if (parts[1] === "app" && parts[2] === "check" && m === "POST") { await checkUpdate(); return send(res, 200, appInfo()); }
+  if (parts[1] === "app" && parts[2] === "update" && m === "POST") {
+    if (!sea) {
+      // Bản chạy bằng Node (mã nguồn): mở trang tải bản mới.
+      spawn("cmd", ["/c", "start", "", RELEASES_PAGE], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
+      return send(res, 200, { ...appInfo(), opened: true });
+    }
+    // Lỗi ngay từ đầu (Chrome hồ sơ đang mở, thư mục không ghi được…) thì báo luôn; còn lại tải ngầm, màn hình theo dõi tiến độ.
+    const started = startUpdate();
+    started.catch(() => {});
+    const early = await Promise.race([started.then(() => null, e => e), new Promise(r => setTimeout(r, 300, null))]);
+    if (early) throw early;
+    return send(res, 200, appInfo());
   }
   if (parts[1] === "test-proxy" && m === "POST") {
     const b = await readBody(req);
@@ -465,6 +618,11 @@ server.listen(PORT, "127.0.0.1", () => {
   fs.mkdirSync(PROFILES_DIR, { recursive: true });
   log(`Max Proxy: ${ORIGIN}`);
   if (!process.argv.includes("--no-ui")) openUi();
+  // Báo máy đang dùng (mỗi 30 phút) và hỏi bản mới (mỗi 6 giờ).
+  ping(); setInterval(ping, 30 * 60 * 1000);
+  setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 6 * 60 * 60 * 1000);
+  // Bản cũ còn sót lại sau lần cập nhật lỗi.
+  if (sea) try { fs.rmSync(`${process.execPath}.new`, { force: true }); } catch { /* bỏ qua */ }
   // Tự tắt khi cửa sổ app đã đóng và không còn Chrome hồ sơ nào mở (trạm proxy phải sống cùng Chrome).
   setInterval(() => {
     const uiAlive = uiProc && uiProc.exitCode === null;
