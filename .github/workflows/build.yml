@@ -1,4 +1,4 @@
-# Build Max Proxy (Max-Proxy-Setup.exe + Max-Proxy.exe portable + latest.json) and publish a GitHub Release.
+# Build Max Proxy (Max-Proxy-Setup.exe + Max-Proxy-Setup.zip + Max-Proxy.exe portable + latest.json) and publish a GitHub Release.
 # Start: push a tag vX.Y.Z (matching VERSION in server.js), or run by hand (Actions > Build > Run workflow).
 name: Build
 on:
@@ -41,6 +41,8 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item dist\Max-Proxy-Setup.exe, dist\latest.json out\
           Copy-Item 'dist\Max Proxy.exe' out\Max-Proxy.exe
+          # Bộ cài nén zip: link cố định releases/latest/download/Max-Proxy-Setup.zip
+          Compress-Archive -Path out\Max-Proxy-Setup.exe -DestinationPath out\Max-Proxy-Setup.zip -CompressionLevel Optimal
 
       - uses: actions/upload-artifact@v4
         with:
@@ -56,5 +58,5 @@ jobs:
           $tag = "v$env:VERSION"
           if ($env:GITHUB_REF -like 'refs/tags/*' -and $env:GITHUB_REF_NAME -ne $tag) { throw "Tag $env:GITHUB_REF_NAME khác VERSION $env:VERSION trong server.js" }
           gh release view $tag 2>$null
-          if ($LASTEXITCODE -eq 0) { gh release upload $tag out\Max-Proxy-Setup.exe out\latest.json out\Max-Proxy.exe --clobber }
-          else { gh release create $tag out\Max-Proxy-Setup.exe out\latest.json out\Max-Proxy.exe --title "Max Proxy $env:VERSION" --notes "Cài lần đầu: tải Max-Proxy-Setup.exe. Bản đã cài tự cập nhật trong app." }
+          if ($LASTEXITCODE -eq 0) { gh release upload $tag out\Max-Proxy-Setup.exe out\Max-Proxy-Setup.zip out\latest.json out\Max-Proxy.exe --clobber }
+          else { gh release create $tag out\Max-Proxy-Setup.exe out\Max-Proxy-Setup.zip out\latest.json out\Max-Proxy.exe --title "Max Proxy $env:VERSION" --notes "Cài lần đầu: tải Max-Proxy-Setup.exe. Bản đã cài tự cập nhật trong app." }

@@ -4,7 +4,7 @@
 
 ## Cài đặt
 1. Cài [Google Chrome](https://www.google.com/chrome/) nếu máy chưa có.
-2. Tải bộ cài [Max-Proxy-Setup.exe](https://github.com/alltoolsmax/Max-Proxy/releases/latest/download/Max-Proxy-Setup.exe) rồi chạy. Không cần quyền admin.
+2. Tải bộ cài [Max-Proxy-Setup.zip](https://github.com/alltoolsmax/Max-Proxy/releases/latest/download/Max-Proxy-Setup.zip) (link cố định, luôn là bản mới nhất), giải nén rồi chạy **Max-Proxy-Setup.exe**. Không cần quyền admin.
 3. Lần đầu Windows có thể hiện "Windows protected your PC": bấm **More info → Run anyway**.
 4. Cài xong có biểu tượng **Max Proxy** trên Desktop và trong Start Menu.
 
