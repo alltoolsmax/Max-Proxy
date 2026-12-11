@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Max Proxy</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2306b6d4'/%3E%3Cstop offset='1' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='45' font-family='Segoe UI,Arial' font-size='38' font-weight='800' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#0b0f1a;color:#e5e7eb;font-size:14px}
+  .wrap{max-width:980px;margin:0 auto;padding:22px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#06b6d4,#6366f1);display:grid;place-items:center;font-weight:800;color:#fff}
+  h1{font-size:19px;margin:0}
+  .sub{font-size:12px;color:rgba(255,255,255,.5)}
+  .sp{flex:1}
+  .btn{padding:7px 13px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#e5e7eb;cursor:pointer;font-size:12.5px;font-family:inherit}
+  .btn:hover:not(:disabled){background:rgba(255,255,255,.12)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .primary{background:linear-gradient(135deg,#06b6d4,#6366f1);border:none;color:#fff;font-weight:600}
+  .go{background:#16a34a;border:none;color:#fff;font-weight:600}
+  .go:hover:not(:disabled){background:#15803d!important}
+  .danger{color:#f87171;border-color:rgba(248,113,113,.35)}
+  .cyan{color:#67e8f9;border-color:rgba(34,211,238,.4)}
+  .bar{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+  .bar input{flex:1}
+  input,select,textarea{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;width:100%}
+  select option{background:#111827}
+  textarea{min-height:120px;font-family:Consolas,monospace;font-size:12.5px;resize:vertical}
+  label span{font-size:11.5px;color:rgba(255,255,255,.55);display:block;margin-bottom:4px}
+  .panel{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:16px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:110px 1fr 100px;gap:10px;margin-top:10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .note{font-size:12px;color:rgba(255,255,255,.55);line-height:1.5;margin-top:10px}
+  .warn{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.3);border-radius:8px;padding:9px 11px;font-size:12px;color:#fde68a;margin-top:10px}
+  .card{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:13px 15px;margin-bottom:10px}
+  .row{display:flex;align-items:center;gap:10px}
+  .name{font-weight:600;font-size:14.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{padding:3px 9px;border-radius:7px;font-size:11px;font-weight:700;white-space:nowrap}
+  .ok{background:rgba(34,197,94,.15);color:#4ade80}
+  .bad{background:rgba(239,68,68,.15);color:#f87171}
+  .none{background:rgba(255,255,255,.08);color:rgba(255,255,255,.6)}
+  .open{background:rgba(6,182,212,.15);color:#67e8f9}
+  .wait{background:rgba(251,191,36,.15);color:#fbbf24}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:rgba(255,255,255,.55);margin:8px 0 10px}
+  .meta b{color:#cbd5e1;font-weight:500}
+  .acts{display:flex;gap:7px;flex-wrap:wrap}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;max-width:640px;padding:10px 14px;border-radius:9px;font-size:13px;display:none;z-index:9;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+  .toast.good{background:#052e1a;border:1px solid rgba(34,197,94,.45);color:#86efac}
+  .toast.err{background:#2a0b0b;border:1px solid rgba(248,113,113,.5);color:#fca5a5}
+  .empty{text-align:center;padding:40px 10px;color:rgba(255,255,255,.5);font-size:13px;line-height:1.7}
+  .result{margin-top:10px;font-size:12.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">P</div>
+    <div>
+      <h1>Max Proxy</h1>
+      <div class="sub">Mỗi hồ sơ một Chrome riêng + một proxy riêng · lưu trên máy</div>
+    </div>
+    <div class="sp"></div>
+    <button class="btn" onclick="showImport()">Nhập nhiều proxy</button>
+    <button class="btn primary" onclick="showForm(null)">+ Thêm hồ sơ</button>
+  </header>
+
+  <div class="warn" id="noChrome" style="display:none;margin:0 0 14px">Không tìm thấy Google Chrome trên máy. Hãy cài Chrome để mở được trình duyệt cho hồ sơ.</div>
+
+  <!-- Thêm / sửa hồ sơ -->
+  <div class="panel" id="form" style="display:none">
+    <strong id="formTitle">Thêm hồ sơ trình duyệt</strong>
+    <div class="grid2">
+      <label><span>Tên gợi nhớ</span><input id="fname" placeholder="Ví dụ: TikTok shop 01"></label>
+      <label><span>Trang mở sẵn khi bật (không bắt buộc)</span><input id="furl" placeholder="https://www.tiktok.com"></label>
+    </div>
+    <label style="display:block;margin-top:10px"><span>Dán nhanh proxy (tự điền các ô dưới) — host:port · host:port:user:pass · user:pass@host:port · socks5://…</span>
+      <input id="paste" placeholder="103.82.24.15:8080:user01:matkhau" oninput="fill(this.value)"></label>
+    <div class="grid">
+      <label><span>Loại</span><select id="ptype"><option value="http">HTTP</option><option value="socks5">SOCKS5</option></select></label>
+      <label><span>Host / IP</span><input id="phost" placeholder="Để trống = không dùng proxy"></label>
+      <label><span>Port</span><input id="pport" inputmode="numeric"></label>
+    </div>
+    <div class="grid2">
+      <label><span>Tài khoản proxy (nếu có)</span><input id="puser" autocomplete="off"></label>
+      <label><span id="ppassLabel">Mật khẩu proxy</span><input id="ppass" type="password" autocomplete="new-password"></label>
+    </div>
+    <div class="warn">Gắn <b>mỗi hồ sơ một proxy riêng</b>. Nhiều tài khoản cùng một IP dễ bị phát hiện và khóa.</div>
+    <div class="note">Ứng dụng kiểm tra proxy khi lưu và trước mỗi lần mở Chrome: proxy hỏng thì không mở, tránh lộ IP thật. Mật khẩu proxy chỉ lưu trên máy này, không hiện lại trên màn hình.</div>
+    <div class="result" id="testResult"></div>
+    <div class="acts" style="margin-top:12px">
+      <button class="btn cyan" id="btnTest" onclick="testForm()">Kiểm tra proxy</button>
+      <button class="btn primary" id="btnSave" onclick="saveForm()">Lưu hồ sơ</button>
+      <button class="btn danger" id="btnUnproxy" style="display:none" onclick="clearProxyFields()">Gỡ proxy</button>
+      <button class="btn" onclick="hide('form')">Huỷ</button>
+    </div>
+  </div>
+
+  <!-- Nhập nhiều proxy -->
+  <div class="panel" id="import" style="display:none">
+    <strong>Nhập nhiều proxy — mỗi dòng một proxy, mỗi proxy thành một hồ sơ</strong>
+    <div class="grid" style="grid-template-columns:110px 1fr 1fr">
+      <label><span>Loại mặc định</span><select id="itype"><option value="http">HTTP</option><option value="socks5">SOCKS5</option></select></label>
+      <label><span>Tên hồ sơ bắt đầu bằng</span><input id="iprefix" value="Hồ sơ"></label>
+      <label><span>Trang mở sẵn (không bắt buộc)</span><input id="iurl" placeholder="https://..."></label>
+    </div>
+    <label style="display:block;margin-top:10px"><span>Danh sách proxy</span>
+      <textarea id="itext" placeholder="103.82.24.15:8080:user01:matkhau&#10;45.119.80.7:1080:user02:matkhau&#10;socks5://user03:matkhau@171.244.10.3:1080"></textarea></label>
+    <div class="acts" style="margin-top:12px">
+      <button class="btn primary" onclick="doImport()">Tạo hồ sơ</button>
+      <button class="btn" onclick="hide('import')">Huỷ</button>
+    </div>
+  </div>
+
+  <div class="bar">
+    <input id="q" placeholder="Tìm hồ sơ theo tên, IP hoặc host proxy…" oninput="render()">
+    <select id="filter" style="width:180px" onchange="render()"></select>
+    <button class="btn" id="btnAll" onclick="checkAll()">Kiểm tra tất cả</button>
+  </div>
+
+  <div id="list"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let profiles = [], editing = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hide = id => { $(id).style.display = "none"; };
+
+function say(t, bad) {
+  const e = $("toast");
+  e.textContent = t; e.className = `toast ${bad ? "err" : "good"}`; e.style.display = "block";
+  clearTimeout(say.t); say.t = setTimeout(() => { e.style.display = "none"; }, bad ? 7000 : 3500);
+}
+async function call(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Lỗi ${r.status}`);
+  return j;
+}
+async function load() {
+  try {
+    const j = await call("GET", "/api/profiles");
+    profiles = j.profiles;
+    $("noChrome").style.display = j.chrome ? "none" : "block";
+    render();
+  } catch { /* app đang tắt */ }
+}
+
+const pxText = p => `${p.type === "socks5" ? "SOCKS5" : "HTTP"} ${p.host}:${p.port}${p.username ? ` · ${p.username}` : ""}`;
+const when = iso => {
+  if (!iso) return "Chưa mở";
+  const d = new Date(iso), now = new Date(), hm = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === now.toDateString()) return `Hôm nay ${hm}`;
+  const y = new Date(now); y.setDate(now.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return `Hôm qua ${hm}`;
+  return `${d.getDate()}/${d.getMonth() + 1} ${hm}`;
+};
+const state = a => (!a.proxy ? "none" : a.checking ? "wait" : !a.check ? "unk" : a.check.ok ? "ok" : "bad");
+function tag(a) {
+  const s = state(a);
+  if (s === "ok") return `<span class="tag ok">● Proxy tốt</span>`;
+  if (s === "bad") return `<span class="tag bad">● Proxy lỗi</span>`;
+  if (s === "wait") return `<span class="tag wait">Đang kiểm tra…</span>`;
+  if (s === "unk") return `<span class="tag none">Chưa kiểm tra</span>`;
+  return `<span class="tag none">Không proxy</span>`;
+}
+function ipText(a) {
+  if (!a.proxy) return "IP mạng nhà (không proxy)";
+  if (!a.check) return "—";
+  if (!a.check.ok) return "—";
+  const place = [a.check.country, a.check.city].filter(Boolean).join(" · ");
+  return `${a.check.ip || "?"}${place ? ` · ${place}` : ""} · ${a.check.ms} ms`;
+}
+
+function render() {
+  const counts = { all: profiles.length, ok: 0, bad: 0, none: 0 };
+  for (const a of profiles) { const s = state(a); if (s === "ok") counts.ok++; else if (s === "bad") counts.bad++; else if (s === "none") counts.none++; }
+  const f = $("filter"), cur = f.value || "all";
+  f.innerHTML = `<option value="all">Tất cả (${counts.all})</option><option value="ok">Proxy tốt (${counts.ok})</option><option value="bad">Proxy lỗi (${counts.bad})</option><option value="none">Chưa gắn proxy (${counts.none})</option>`;
+  f.value = cur;
+  const q = $("q").value.trim().toLowerCase();
+  const shown = profiles.filter(a => (cur === "all" || state(a) === cur)
+    && (!q || [a.name, a.proxy?.host, a.check?.ip].some(x => String(x || "").toLowerCase().includes(q))));
+  if (!profiles.length) {
+    $("list").innerHTML = `<div class="empty">Chưa có hồ sơ nào.<br>Bấm <b>+ Thêm hồ sơ</b> để tạo một Chrome riêng gắn proxy riêng,<br>hoặc <b>Nhập nhiều proxy</b> để tạo nhanh nhiều hồ sơ cùng lúc.</div>`;
+    return;
+  }
+  $("list").innerHTML = shown.map(a => `
+  <div class="card">
+    <div class="row">
+      <span class="name" title="${esc(a.name)}">${esc(a.name)}</span>
+      ${a.open ? '<span class="tag open">Chrome đang mở</span>' : ""}
+      ${tag(a)}
+    </div>
+    <div class="meta">
+      <span>Proxy: <b style="color:${a.proxy ? "#67e8f9" : "inherit"}">${a.proxy ? esc(pxText(a.proxy)) : "không dùng"}</b></span>
+      <span>IP ra ngoài: <b>${esc(ipText(a))}</b></span>
+      <span>Mở lần cuối: <b>${when(a.lastOpenAt)}</b></span>
+      ${a.startUrl ? `<span>Trang mở sẵn: <b>${esc(a.startUrl)}</b></span>` : ""}
+    </div>
+    ${a.check && !a.check.ok && !a.checking ? `<div class="note" style="color:#f87171;margin:-4px 0 10px">→ ${esc(a.check.error)}. Bấm Proxy để sửa, hoặc Kiểm tra lại.</div>` : ""}
+    <div class="acts">
+      ${a.open
+        ? `<button class="btn danger" onclick="act('${a.id}','close')">Đóng trình duyệt</button>`
+        : `<button class="btn go" ${a.checking ? "disabled" : ""} onclick="act('${a.id}','open')">▶ Mở trình duyệt</button>`}
+      <button class="btn cyan" onclick="showForm('${a.id}')">Proxy</button>
+      <button class="btn" ${!a.proxy || a.checking ? "disabled" : ""} onclick="act('${a.id}','check')">Kiểm tra</button>
+      <button class="btn" onclick="rename('${a.id}')">Đổi tên</button>
+      <button class="btn" onclick="act('${a.id}','folder')">Mở thư mục hồ sơ</button>
+      <button class="btn danger" onclick="del('${a.id}')">Xoá</button>
+    </div>
+  </div>`).join("") || `<div class="empty">Không có hồ sơ nào khớp.</div>`;
+}
+
+async function act(id, what) {
+  const a = profiles.find(x => x.id === id);
+  if (what === "check" || what === "open") { a.checking = !!a.proxy; render(); }
+  try {
+    const j = await call("POST", `/api/profiles/${id}/${what}`);
+    if (what === "open") say(`Đã mở Chrome riêng của ${a.name}${a.proxy ? " qua proxy" : " (không proxy)"}.`);
+    if (what === "check") j.check?.ok ? say(`Proxy chạy tốt · IP ${j.check.ip}`) : say(`Proxy lỗi: ${j.check?.error}`, true);
+  } catch (e) { say(e.message, true); }
+  await load();
+  if (what === "close") setTimeout(load, 1500);
+}
+async function checkAll() {
+  const ids = profiles.filter(a => a.proxy).map(a => a.id);
+  if (!ids.length) return say("Chưa có hồ sơ nào gắn proxy.", true);
+  $("btnAll").disabled = true;
+  profiles.forEach(a => { if (a.proxy) a.checking = true; }); render();
+  let i = 0;
+  const worker = async () => { while (i < ids.length) { const id = ids[i++]; await call("POST", `/api/profiles/${id}/check`).catch(() => {}); } };
+  await Promise.all(Array.from({ length: Math.min(5, ids.length) }, worker));
+  $("btnAll").disabled = false;
+  await load();
+  const ok = profiles.filter(a => state(a) === "ok").length, bad = profiles.filter(a => state(a) === "bad").length;
+  say(`Đã kiểm tra ${ids.length} proxy: ${ok} tốt, ${bad} lỗi.`, bad > 0);
+}
+async function rename(id) {
+  const a = profiles.find(x => x.id === id);
+  const name = prompt("Tên mới của hồ sơ:", a.name);
+  if (name === null || !name.trim() || name.trim() === a.name) return;
+  try { await call("PUT", `/api/profiles/${id}`, { name }); await load(); } catch (e) { say(e.message, true); }
+}
+async function del(id) {
+  const a = profiles.find(x => x.id === id);
+  if (!confirm(`Xoá hồ sơ "${a.name}"?\n\nThư mục Chrome của hồ sơ (cookie, đăng nhập, lịch sử) sẽ bị xoá vĩnh viễn, không khôi phục được.${a.open ? "\nChrome của hồ sơ đang mở sẽ bị đóng." : ""}`)) return;
+  try { await call("DELETE", `/api/profiles/${id}`); say(`Đã xoá ${a.name}.`); } catch (e) { say(e.message, true); }
+  await load();
+}
+
+/* ── Form thêm / sửa ── */
+function showForm(id) {
+  hide("import");
+  editing = id ? profiles.find(x => x.id === id) : null;
+  const p = editing?.proxy;
+  $("formTitle").textContent = editing ? `Proxy và thông tin của ${editing.name}` : "Thêm hồ sơ trình duyệt";
+  $("fname").value = editing?.name ?? ""; $("furl").value = editing?.startUrl ?? ""; $("paste").value = "";
+  $("ptype").value = p?.type ?? "http"; $("phost").value = p?.host ?? ""; $("pport").value = p?.port ?? "";
+  $("puser").value = p?.username ?? ""; $("ppass").value = "";
+  $("ppass").placeholder = p?.hasPassword ? "Đã lưu — để trống để giữ nguyên" : "";
+  $("btnUnproxy").style.display = p ? "" : "none";
+  $("btnSave").textContent = editing ? "Lưu thay đổi" : "Lưu hồ sơ";
+  $("testResult").innerHTML = "";
+  $("form").style.display = "block";
+  $("fname").focus();
+}
+function clearProxyFields() { ["phost", "pport", "puser", "ppass", "paste"].forEach(i => { $(i).value = ""; }); $("ppass").placeholder = ""; $("testResult").innerHTML = '<span style="color:#fbbf24">Bấm Lưu thay đổi để gỡ proxy khỏi hồ sơ này.</span>'; }
+const formProxy = () => ({ type: $("ptype").value, host: $("phost").value.trim(), port: $("pport").value.trim(), username: $("puser").value.trim(), password: $("ppass").value });
+
+function fill(raw) {
+  const s = raw.trim(), set = (t, h, p, u, w) => { $("ptype").value = t; $("phost").value = h; $("pport").value = p; $("puser").value = u || ""; $("ppass").value = w || ""; };
+  let m = s.match(/^(https?|socks5h?):\/\/(?:([^:@/]*)(?::([^@/]*))?@)?([^:/@\s]+):(\d{1,5})\/?$/i);
+  if (m) return set(m[1].toLowerCase().startsWith("socks") ? "socks5" : "http", m[4], m[5], decodeURIComponent(m[2] || ""), decodeURIComponent(m[3] || ""));
+  m = s.match(/^([^:@\s]+):([^@\s]*)@([^:@\s]+):(\d{1,5})$/);
+  if (m) return set($("ptype").value, m[3], m[4], m[1], m[2]);
+  const p = s.split(":");
+  if ((p.length === 2 || p.length === 4) && /^\d{1,5}$/.test(p[1])) set($("ptype").value, p[0], p[1], p[2], p[3]);
+}
+
+async function testForm() {
+  const r = $("testResult");
+  r.innerHTML = '<span style="color:#fbbf24">Đang kiểm tra proxy…</span>';
+  $("btnTest").disabled = true;
+  try {
+    const j = await call("POST", "/api/test-proxy", { proxy: formProxy(), id: editing?.id });
+    r.innerHTML = j.ok
+      ? `<span style="color:#4ade80">✓ Proxy chạy tốt · IP ${esc(j.ip || "?")}${j.country ? ` · ${esc(j.country)}${j.city ? ` (${esc(j.city)})` : ""}` : ""} · ${j.ms} ms</span>`
+      : `<span style="color:#f87171">✗ ${esc(j.error)}</span>`;
+  } catch (e) { r.innerHTML = `<span style="color:#f87171">✗ ${esc(e.message)}</span>`; }
+  $("btnTest").disabled = false;
+}
+async function saveForm() {
+  const body = { name: $("fname").value, startUrl: $("furl").value, proxy: formProxy() };
+  if (!body.name.trim()) return say("Hãy đặt tên cho hồ sơ.", true);
+  $("btnSave").disabled = true;
+  $("testResult").innerHTML = body.proxy.host ? '<span style="color:#fbbf24">Đang lưu và kiểm tra proxy…</span>' : "";
+  try {
+    if (editing) {
+      const same = editing.proxy && body.proxy.host === editing.proxy.host && body.proxy.username === editing.proxy.username
+        && body.proxy.type === editing.proxy.type && String(body.proxy.port) === String(editing.proxy.port) && !body.proxy.password;
+      const proxyUnchanged = same || (!editing.proxy && !body.proxy.host);
+      if (!proxyUnchanged && editing.open) throw new Error("Đóng Chrome của hồ sơ này trước khi đổi proxy.");
+      await call("PUT", `/api/profiles/${editing.id}`, proxyUnchanged ? { name: body.name, startUrl: body.startUrl } : body);
+      say("Đã lưu thay đổi.");
+    } else {
+      const j = await call("POST", "/api/profiles", body);
+      const c = j.profile.check;
+      c && !c.ok ? say(`Đã thêm hồ sơ, nhưng proxy lỗi: ${c.error}`, true) : say("Đã thêm hồ sơ.");
+    }
+    hide("form");
+  } catch (e) { say(e.message, true); $("testResult").innerHTML = ""; }
+  $("btnSave").disabled = false;
+  await load();
+}
+
+/* ── Nhập nhiều ── */
+function showImport() { hide("form"); $("import").style.display = "block"; $("itext").focus(); }
+async function doImport() {
+  try {
+    const j = await call("POST", "/api/import", { text: $("itext").value, prefix: $("iprefix").value, startUrl: $("iurl").value, type: $("itype").value });
+    hide("import"); $("itext").value = "";
+    say(`Đã tạo ${j.made} hồ sơ.${j.bad.length ? ` ${j.bad.length} dòng không đọc được: ${j.bad.slice(0, 3).join(" | ")}` : ""}`, j.bad.length > 0);
+    await load();
+    if (j.made) checkAll();
+  } catch (e) { say(e.message, true); }
+}
+
+load();
+setInterval(() => { if (!profiles.some(a => a.checking)) load(); }, 3000);
+</script>
+</body>
+</html>
