@@ -21,6 +21,7 @@ const FILE = path.join(DATA_DIR, "profiles.json");
 const PROFILES_DIR = path.join(DATA_DIR, "profiles");
 const UI_DIR = path.join(DATA_DIR, "_ui");
 const TIMEOUT_MS = 20_000;
+const PROXY_SHOP = "https://proxy.info.vn/";
 
 /* ───────────── Chrome ───────────── */
 function findChrome() {
@@ -354,6 +355,11 @@ async function api(req, res, url) {
     }
     save(all);
     return send(res, 200, { made: made.length, bad });
+  }
+  if (parts[1] === "shop" && m === "POST") {
+    // Trang mua proxy: mở trong trình duyệt mặc định của máy (địa chỉ cố định).
+    spawn("cmd", ["/c", "start", "", PROXY_SHOP], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
+    return send(res, 200, { ok: true });
   }
   if (parts[1] === "test-proxy" && m === "POST") {
     const b = await readBody(req);

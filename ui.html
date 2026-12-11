@@ -19,6 +19,10 @@
   .primary{background:linear-gradient(135deg,#06b6d4,#6366f1);border:none;color:#fff;font-weight:600}
   .go{background:#16a34a;border:none;color:#fff;font-weight:600}
   .go:hover:not(:disabled){background:#15803d!important}
+  .shop{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:800;color:#1c1203;text-decoration:none;white-space:nowrap;cursor:pointer;border:none;font-family:inherit;background:linear-gradient(90deg,#fbbf24,#fb923c);box-shadow:0 0 16px rgba(251,191,36,.4);transition:filter .15s,transform .1s}
+  .shop:hover{filter:brightness(1.12)}
+  .shop:active{transform:scale(.98)}
+  .shopbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 12px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.4);margin-top:12px}
   .danger{color:#f87171;border-color:rgba(248,113,113,.35)}
   .cyan{color:#67e8f9;border-color:rgba(34,211,238,.4)}
   .bar{display:flex;gap:8px;align-items:center;margin-bottom:14px}
@@ -60,6 +64,7 @@
       <div class="sub">Mỗi hồ sơ một Chrome riêng + một proxy riêng · lưu trên máy</div>
     </div>
     <div class="sp"></div>
+    <button class="shop" onclick="shop()" title="Mở https://proxy.info.vn/ trong trình duyệt"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Mua Proxy giá rẻ</button>
     <button class="btn" onclick="showImport()">Nhập nhiều proxy</button>
     <button class="btn primary" onclick="showForm(null)">+ Thêm hồ sơ</button>
   </header>
@@ -84,7 +89,12 @@
       <label><span>Tài khoản proxy (nếu có)</span><input id="puser" autocomplete="off"></label>
       <label><span id="ppassLabel">Mật khẩu proxy</span><input id="ppass" type="password" autocomplete="new-password"></label>
     </div>
-    <div class="warn">Gắn <b>mỗi hồ sơ một proxy riêng</b>. Nhiều tài khoản cùng một IP dễ bị phát hiện và khóa.</div>
+    <div class="shopbox">
+      <div style="flex:1 1 240px;min-width:0;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.85)">
+        <b style="color:#fbbf24">Lưu ý:</b> Hãy gắn <b>mỗi hồ sơ một proxy riêng</b>. Nhiều tài khoản cùng chạy trên một IP dễ bị Google, Meta, X phát hiện và <b>khóa tài khoản</b>.
+      </div>
+      <button class="shop" onclick="shop()" title="Mở https://proxy.info.vn/ trong trình duyệt"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Mua Proxy giá rẻ</button>
+    </div>
     <div class="note">Ứng dụng kiểm tra proxy khi lưu và trước mỗi lần mở Chrome: proxy hỏng thì không mở, tránh lộ IP thật. Mật khẩu proxy chỉ lưu trên máy này, không hiện lại trên màn hình.</div>
     <div class="result" id="testResult"></div>
     <div class="acts" style="margin-top:12px">
@@ -249,6 +259,8 @@ async function del(id) {
   try { await call("DELETE", `/api/profiles/${id}`); say(`Đã xoá ${a.name}.`); } catch (e) { say(e.message, true); }
   await load();
 }
+
+async function shop() { try { await call("POST", "/api/shop"); say("Đã mở trang Mua Proxy trong trình duyệt."); } catch (e) { say(e.message, true); } }
 
 /* ── Form thêm / sửa ── */
 function showForm(id) {
