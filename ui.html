@@ -31,6 +31,20 @@
   .shop{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:800;color:#1c1203;text-decoration:none;white-space:nowrap;cursor:pointer;border:none;font-family:inherit;background:linear-gradient(90deg,#fbbf24,#fb923c);box-shadow:0 0 16px rgba(251,191,36,.4);transition:filter .15s,transform .1s}
   .shop:hover{filter:brightness(1.12)}
   .shop:active{transform:scale(.98)}
+  .shop.vid{background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;box-shadow:0 0 16px rgba(236,72,153,.4)}
+  /* Ứng dụng khác: mỗi hàng 2 nút lớn */
+  .apps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  .app{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:14px;border:1px solid rgba(255,255,255,.14);cursor:pointer;
+    color:#fff;font-family:inherit;text-align:left;transition:transform .12s,filter .15s,box-shadow .15s}
+  .app:hover{transform:translateY(-2px);filter:brightness(1.12)}
+  .app:active{transform:scale(.98)}
+  .app .ic{font-size:30px;line-height:1;flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.16)}
+  .app b{display:block;font-size:16px;font-weight:800;margin-bottom:3px}
+  .app span{font-size:12.5px;color:rgba(255,255,255,.8)}
+  .app.a1{background:linear-gradient(135deg,#7c3aed,#db2777);box-shadow:0 6px 22px rgba(219,39,119,.3)}
+  .app.a2{background:linear-gradient(135deg,#0891b2,#2563eb);box-shadow:0 6px 22px rgba(37,99,235,.3)}
+  .app.a3{background:linear-gradient(135deg,#ea580c,#e11d48);box-shadow:0 6px 22px rgba(225,29,72,.3)}
+  .app.a4{background:linear-gradient(135deg,#059669,#0d9488);box-shadow:0 6px 22px rgba(13,148,136,.3)}
   .shopbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 12px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.4);margin-top:12px}
   .danger{color:#f87171;border-color:rgba(248,113,113,.35)}
   .cyan{color:#67e8f9;border-color:rgba(34,211,238,.4)}
@@ -73,9 +87,9 @@
     <div class="logo"><img src="/logo.png" alt="Max Proxy"></div>
     <div>
       <h1>Max Proxy</h1>
-      <div class="sub">Mỗi hồ sơ một Chrome riêng + một proxy riêng · lưu trên máy · <span id="ver" title="Bấm để kiểm tra bản mới" style="cursor:pointer;text-decoration:underline dotted" onclick="checkNow()"></span></div>
     </div>
     <div class="sp"></div>
+    <button class="shop vid" onclick="openLink('video')" title="Mở https://mrhuynh.net/video-ai-automation/ trong trình duyệt"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-4v12l-6-4"/></svg>Tools tạo Video hàng loạt</button>
     <button class="shop" onclick="shop()" title="Mở https://proxy.info.vn/ trong trình duyệt"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Mua Proxy giá rẻ</button>
     <button class="btn" onclick="showImport()">Nhập nhiều proxy</button>
     <button class="btn primary" onclick="showForm(null)">+ Thêm hồ sơ</button>
@@ -135,13 +149,20 @@
     </div>
   </div>
 
-  <div class="bar">
+  <div class="bar" id="bar">
     <input id="q" placeholder="Tìm hồ sơ theo tên, IP hoặc host proxy…" oninput="render()">
     <select id="filter" style="width:180px" onchange="render()"></select>
     <button class="btn" id="btnAll" onclick="checkAll()">Kiểm tra tất cả</button>
   </div>
 
   <div id="list"></div>
+
+  <div class="apps">
+    <button class="app a1" onclick="openLink('voice')"><div class="ic">🎙️</div><div><b>Tạo giọng nói AI</b><span>Voice AI · đọc văn bản thành giọng nói tự nhiên</span></div></button>
+    <button class="app a2" onclick="openLink('social')"><div class="ic">🏪</div><div><b>Quản lý Shop và nhân viên</b><span>MaxSocial · quản lý bán hàng, nhân viên</span></div></button>
+    <button class="app a3" onclick="openLink('maxvideo')"><div class="ic">🎬</div><div><b>Tạo Video không cần mua AI</b><span>Max Video AI · làm video bằng AI miễn phí</span></div></button>
+    <button class="app a4" onclick="openLink('desk')"><div class="ic">🖥️</div><div><b>Điều khiển máy tính</b><span>MaxDesk · điều khiển máy tính từ xa</span></div></button>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -204,10 +225,12 @@ function render() {
   f.innerHTML = `<option value="all">Tất cả (${counts.all})</option><option value="ok">Proxy tốt (${counts.ok})</option><option value="bad">Proxy lỗi (${counts.bad})</option><option value="none">Chưa gắn proxy (${counts.none})</option>`;
   f.value = cur;
   const q = $("q").value.trim().toLowerCase();
+  $("bar").style.display = profiles.length ? "" : "none";
   const shown = profiles.filter(a => (cur === "all" || state(a) === cur)
     && (!q || [a.name, a.proxy?.host, a.check?.ip].some(x => String(x || "").toLowerCase().includes(q))));
   if (!profiles.length) {
-    $("list").innerHTML = `<div class="empty">Chưa có hồ sơ nào.<br>Bấm <b>+ Thêm hồ sơ</b> để tạo một Chrome riêng gắn proxy riêng,<br>hoặc <b>Nhập nhiều proxy</b> để tạo nhanh nhiều hồ sơ cùng lúc.</div>`;
+    // Chưa có hồ sơ: ẩn thanh tìm kiếm, chỉ còn các nút ứng dụng bên dưới.
+    $("list").innerHTML = "";
     return;
   }
   $("list").innerHTML = shown.map(a => `
@@ -274,6 +297,7 @@ async function del(id) {
   await load();
 }
 
+async function openLink(to) { try { await call("POST", "/api/open", { to }); say("Đã mở trang trong trình duyệt."); } catch (e) { say(e.message, true); } }
 async function shop() { try { await call("POST", "/api/shop"); say("Đã mở trang Mua Proxy trong trình duyệt."); } catch (e) { say(e.message, true); } }
 
 /* ── Form thêm / sửa ── */
@@ -357,7 +381,7 @@ async function doImport() {
 let APP = null, wasRestarting = false;
 async function loadApp() {
   try { APP = await call("GET", "/api/app"); } catch { if (wasRestarting) $("upd").innerHTML = "<b>Đang mở lại bản mới…</b>"; return; }
-  $("ver").textContent = `v${APP.version}`;
+  document.title = `Max Proxy v${APP.version}`;
   const u = APP.update, j = APP.job, box = $("upd");
   if (!u) { box.style.display = "none"; return; }
   box.style.display = "flex";

@@ -15,8 +15,8 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const VERSION = "1.4.0";
-const PORT = 17891;
+const VERSION = "1.4.1";
+const PORT = Number(process.env.MAXPROXY_PORT) || 17891; // MAXPROXY_PORT: chỉ để chạy thử
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 // Chạy dạng file .exe (Node single executable): giao diện nằm sẵn trong file, dữ liệu để cạnh file .exe.
 const sea = (() => { try { const m = require("node:sea"); return m.isSea() ? m : null; } catch { return null; } })();
@@ -36,6 +36,14 @@ const PROFILES_DIR = path.join(DATA_DIR, "profiles");
 const UI_DIR = path.join(DATA_DIR, "_ui");
 const TIMEOUT_MS = 20_000;
 const PROXY_SHOP = "https://proxy.info.vn/";
+/** Nút ứng dụng khác của Mr. Huỳnh (địa chỉ cố định; màn hình chỉ gửi tên nút). */
+const APP_LINKS = {
+  video: "https://mrhuynh.net/video-ai-automation/",
+  voice: "https://mrhuynh.net/voice-ai",
+  social: "https://mrhuynh.net/max-social",
+  maxvideo: "https://mrhuynh.net/max-video-ai",
+  desk: "https://mrhuynh.net/max-desk",
+};
 
 /* ───────────── Chrome ───────────── */
 function findChrome() {
@@ -524,6 +532,13 @@ async function api(req, res, url) {
   if (parts[1] === "shop" && m === "POST") {
     // Trang mua proxy (link đặt ở trang quản trị, mặc định proxy.info.vn): mở trong trình duyệt mặc định của máy.
     spawn("cmd", ["/c", "start", "", app.shop], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
+    return send(res, 200, { ok: true });
+  }
+  if (parts[1] === "open" && m === "POST") {
+    const b = await readBody(req);
+    const to = Object.prototype.hasOwnProperty.call(APP_LINKS, b.to) ? APP_LINKS[b.to] : null;
+    if (!to) throw new UserError("Không có liên kết này.");
+    spawn("cmd", ["/c", "start", "", to], { windowsHide: true, detached: true, stdio: "ignore" }).unref();
     return send(res, 200, { ok: true });
   }
   if (parts[1] === "app" && parts.length === 2 && m === "GET") return send(res, 200, appInfo());
