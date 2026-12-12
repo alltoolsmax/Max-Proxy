@@ -31,7 +31,6 @@
   .shop{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:800;color:#1c1203;text-decoration:none;white-space:nowrap;cursor:pointer;border:none;font-family:inherit;background:linear-gradient(90deg,#fbbf24,#fb923c);box-shadow:0 0 16px rgba(251,191,36,.4);transition:filter .15s,transform .1s}
   .shop:hover{filter:brightness(1.12)}
   .shop:active{transform:scale(.98)}
-  .shop.vid{background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;box-shadow:0 0 16px rgba(236,72,153,.4)}
   /* Ứng dụng khác: mỗi hàng 2 nút, kiểu nút của Video AI Automation (viền neon chạy khi rê chuột) */
   @property --neon-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
   @keyframes neon-spin{to{--neon-angle:360deg}}
@@ -51,7 +50,9 @@
   .app:hover::after{opacity:.85}
   .app img{flex:none;width:48px;height:48px;border-radius:11px}
   .app span{display:block;font-size:12.5px;font-weight:400;color:rgba(255,255,255,.6)}
-  .shop.vid img{width:24px;height:24px;border-radius:6px;margin-left:-6px}
+  /* Nút "Tools tạo Video hàng loạt" trên đầu: cùng kiểu nút ứng dụng, cỡ nhỏ hơn */
+  .app.vidtop{width:auto;height:44px;padding:0 16px 0 6px;gap:9px;font-size:14px;font-weight:700;white-space:nowrap}
+  .app.vidtop img{width:32px;height:32px;border-radius:8px}
   @media (prefers-reduced-motion:reduce){.app::before,.app::after{animation:none}}
   .shopbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 12px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.4);margin-top:12px}
   .danger{color:#f87171;border-color:rgba(248,113,113,.35)}
@@ -97,7 +98,7 @@
       <h1>Max Proxy</h1>
     </div>
     <div class="sp"></div>
-    <button class="shop vid" onclick="openLink('video')" title="Mở https://mrhuynh.net/video-ai-automation/ trong trình duyệt"><img src="/apps/video.png" alt="">Tools tạo Video hàng loạt</button>
+    <button class="app vidtop" onclick="openLink('video')" title="Mở https://mrhuynh.net/video-ai-automation/ trong trình duyệt"><img src="/apps/video.png" alt="">Tools tạo Video hàng loạt</button>
     <button class="shop" onclick="shop()" title="Mở https://proxy.info.vn/ trong trình duyệt"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Mua Proxy giá rẻ</button>
     <button class="btn" onclick="showImport()">Nhập nhiều proxy</button>
     <button class="btn primary" onclick="showForm(null)">+ Thêm hồ sơ</button>

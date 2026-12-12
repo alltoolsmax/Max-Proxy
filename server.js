@@ -15,7 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const VERSION = "1.4.2";
+const VERSION = "1.4.3";
 const PORT = Number(process.env.MAXPROXY_PORT) || 17891; // MAXPROXY_PORT: chỉ để chạy thử
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 // Chạy dạng file .exe (Node single executable): giao diện nằm sẵn trong file, dữ liệu để cạnh file .exe.
