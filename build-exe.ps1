@@ -92,7 +92,10 @@ $exe = Join-Path $dist 'Max Proxy.exe'
 $cfg = @{
   main = (Join-Path $root 'server.js'); output = $exe; executable = $base
   disableExperimentalSEAWarning = $true; useSnapshot = $false; useCodeCache = $false
-  assets = @{ 'ui.html' = (Join-Path $root 'ui.html'); 'logo.png' = (Join-Path $root 'assets\logo.png') }
+  assets = @{ 'ui.html' = (Join-Path $root 'ui.html'); 'logo.png' = (Join-Path $root 'assets\logo.png')
+    'apps/voice.png' = (Join-Path $root 'assets\apps\voice.png'); 'apps/social.png' = (Join-Path $root 'assets\apps\social.png')
+    'apps/maxvideo.png' = (Join-Path $root 'assets\apps\maxvideo.png'); 'apps/desk.png' = (Join-Path $root 'assets\apps\desk.png')
+    'apps/video.png' = (Join-Path $root 'assets\apps\video.png') }
 } | ConvertTo-Json
 $cfgFile = Join-Path $work 'sea-config.json'
 [System.IO.File]::WriteAllText($cfgFile, $cfg, (New-Object System.Text.UTF8Encoding $false))

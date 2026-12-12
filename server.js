@@ -15,7 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const VERSION = "1.4.1";
+const VERSION = "1.4.2";
 const PORT = Number(process.env.MAXPROXY_PORT) || 17891; // MAXPROXY_PORT: chỉ để chạy thử
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 // Chạy dạng file .exe (Node single executable): giao diện nằm sẵn trong file, dữ liệu để cạnh file .exe.
@@ -28,6 +28,8 @@ const DATA_DIR = (() => {
   catch { return path.join(process.env.LOCALAPPDATA || APP_DIR, "Max Proxy", "data"); }
 })();
 const LOGO = () => (sea ? Buffer.from(sea.getAsset("logo.png")) : fs.readFileSync(path.join(APP_DIR, "assets", "logo.png")));
+/** Logo các ứng dụng khác (assets/apps/<tên>.png), tên lấy từ APP_LINKS. */
+const APP_LOGO = name => (sea ? Buffer.from(sea.getAsset(`apps/${name}.png`)) : fs.readFileSync(path.join(APP_DIR, "assets", "apps", `${name}.png`)));
 const UI_HTML = () => (sea ? sea.getAsset("ui.html", "utf8") : fs.readFileSync(path.join(APP_DIR, "ui.html"), "utf8"));
 /** Bản .exe không có cửa sổ dòng lệnh: chỉ ghi ra khi có. */
 const log = (...a) => { try { if (process.stdout && process.stdout.writable) console.log(...a); } catch { /* không có console */ } };
@@ -627,6 +629,11 @@ const server = http.createServer(async (req, res) => {
       if (req.method !== "GET" && req.headers.origin !== ORIGIN) return send(res, 403, { error: "forbidden" });
       if (req.method === "GET" && req.headers["sec-fetch-site"] && req.headers["sec-fetch-site"] !== "same-origin") return send(res, 403, { error: "forbidden" });
       return await api(req, res, url);
+    }
+    const appLogo = url.pathname.match(/^\/apps\/([a-z]+)\.png$/);
+    if (appLogo && Object.prototype.hasOwnProperty.call(APP_LINKS, appLogo[1])) {
+      res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "max-age=86400" });
+      return res.end(APP_LOGO(appLogo[1]));
     }
     if (url.pathname === "/logo.png") {
       res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "max-age=86400" });

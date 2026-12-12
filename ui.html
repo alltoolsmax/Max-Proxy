@@ -32,19 +32,27 @@
   .shop:hover{filter:brightness(1.12)}
   .shop:active{transform:scale(.98)}
   .shop.vid{background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;box-shadow:0 0 16px rgba(236,72,153,.4)}
-  /* Ứng dụng khác: mỗi hàng 2 nút lớn */
-  .apps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
-  .app{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:14px;border:1px solid rgba(255,255,255,.14);cursor:pointer;
-    color:#fff;font-family:inherit;text-align:left;transition:transform .12s,filter .15s,box-shadow .15s}
-  .app:hover{transform:translateY(-2px);filter:brightness(1.12)}
-  .app:active{transform:scale(.98)}
-  .app .ic{font-size:30px;line-height:1;flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.16)}
-  .app b{display:block;font-size:16px;font-weight:800;margin-bottom:3px}
-  .app span{font-size:12.5px;color:rgba(255,255,255,.8)}
-  .app.a1{background:linear-gradient(135deg,#7c3aed,#db2777);box-shadow:0 6px 22px rgba(219,39,119,.3)}
-  .app.a2{background:linear-gradient(135deg,#0891b2,#2563eb);box-shadow:0 6px 22px rgba(37,99,235,.3)}
-  .app.a3{background:linear-gradient(135deg,#ea580c,#e11d48);box-shadow:0 6px 22px rgba(225,29,72,.3)}
-  .app.a4{background:linear-gradient(135deg,#059669,#0d9488);box-shadow:0 6px 22px rgba(13,148,136,.3)}
+  /* Ứng dụng khác: mỗi hàng 2 nút, kiểu nút của Video AI Automation (viền neon chạy khi rê chuột) */
+  @property --neon-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+  @keyframes neon-spin{to{--neon-angle:360deg}}
+  .apps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+  .app{position:relative;isolation:isolate;display:flex;align-items:center;gap:14px;width:100%;padding:14px 18px;border-radius:14px;
+    text-align:left;cursor:pointer;font-family:inherit;color:#fff;font-size:15.5px;font-weight:600;line-height:1.45;
+    border:1px solid rgba(96,165,250,.45);background:linear-gradient(90deg,rgba(34,211,238,.12),rgba(168,85,247,.16));
+    box-shadow:0 0 22px rgba(59,130,246,.22);transition:transform 160ms ease}
+  .app::before,.app::after{content:"";position:absolute;inset:-2px;border-radius:16px;padding:2px;z-index:-1;pointer-events:none;
+    background:conic-gradient(from var(--neon-angle),#22d3ee,#3b82f6,#a855f7,#ec4899,#f59e0b,#22d3ee);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+    opacity:0;transition:opacity 200ms ease;animation:neon-spin 2.4s steps(48) infinite paused}
+  .app::after{filter:blur(9px)}
+  .app:hover{transform:translateY(-1px)}
+  .app:hover::before,.app:hover::after{animation-play-state:running}
+  .app:hover::before{opacity:1}
+  .app:hover::after{opacity:.85}
+  .app img{flex:none;width:48px;height:48px;border-radius:11px}
+  .app span{display:block;font-size:12.5px;font-weight:400;color:rgba(255,255,255,.6)}
+  .shop.vid img{width:24px;height:24px;border-radius:6px;margin-left:-6px}
+  @media (prefers-reduced-motion:reduce){.app::before,.app::after{animation:none}}
   .shopbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 12px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.4);margin-top:12px}
   .danger{color:#f87171;border-color:rgba(248,113,113,.35)}
   .cyan{color:#67e8f9;border-color:rgba(34,211,238,.4)}
@@ -89,7 +97,7 @@
       <h1>Max Proxy</h1>
     </div>
     <div class="sp"></div>
-    <button class="shop vid" onclick="openLink('video')" title="Mở https://mrhuynh.net/video-ai-automation/ trong trình duyệt"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-4v12l-6-4"/></svg>Tools tạo Video hàng loạt</button>
+    <button class="shop vid" onclick="openLink('video')" title="Mở https://mrhuynh.net/video-ai-automation/ trong trình duyệt"><img src="/apps/video.png" alt="">Tools tạo Video hàng loạt</button>
     <button class="shop" onclick="shop()" title="Mở https://proxy.info.vn/ trong trình duyệt"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>Mua Proxy giá rẻ</button>
     <button class="btn" onclick="showImport()">Nhập nhiều proxy</button>
     <button class="btn primary" onclick="showForm(null)">+ Thêm hồ sơ</button>
@@ -158,10 +166,10 @@
   <div id="list"></div>
 
   <div class="apps">
-    <button class="app a1" onclick="openLink('voice')"><div class="ic">🎙️</div><div><b>Tạo giọng nói AI</b><span>Voice AI · đọc văn bản thành giọng nói tự nhiên</span></div></button>
-    <button class="app a2" onclick="openLink('social')"><div class="ic">🏪</div><div><b>Quản lý Shop và nhân viên</b><span>MaxSocial · quản lý bán hàng, nhân viên</span></div></button>
-    <button class="app a3" onclick="openLink('maxvideo')"><div class="ic">🎬</div><div><b>Tạo Video không cần mua AI</b><span>Max Video AI · làm video bằng AI miễn phí</span></div></button>
-    <button class="app a4" onclick="openLink('desk')"><div class="ic">🖥️</div><div><b>Điều khiển máy tính</b><span>MaxDesk · điều khiển máy tính từ xa</span></div></button>
+    <button class="app" onclick="openLink('voice')"><img src="/apps/voice.png" alt=""><div>Tạo giọng nói AI<span>Voice AI · đọc văn bản thành giọng nói tự nhiên</span></div></button>
+    <button class="app" onclick="openLink('social')"><img src="/apps/social.png" alt=""><div>Quản lý Shop và nhân viên<span>MaxSocial · quản lý bán hàng, nhân viên</span></div></button>
+    <button class="app" onclick="openLink('maxvideo')"><img src="/apps/maxvideo.png" alt=""><div>Tạo Video không cần mua AI<span>Max Video AI · làm video bằng AI miễn phí</span></div></button>
+    <button class="app" onclick="openLink('desk')"><img src="/apps/desk.png" alt=""><div>Điều khiển máy tính<span>MaxDesk · điều khiển máy tính từ xa</span></div></button>
   </div>
 </div>
 <div class="toast" id="toast"></div>
