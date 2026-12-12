@@ -15,7 +15,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 
-const VERSION = "1.4.3";
+const VERSION = "1.4.4";
 const PORT = Number(process.env.MAXPROXY_PORT) || 17891; // MAXPROXY_PORT: chỉ để chạy thử
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 // Chạy dạng file .exe (Node single executable): giao diện nằm sẵn trong file, dữ liệu để cạnh file .exe.
@@ -435,28 +435,35 @@ async function startUpdate() {
     throw new UserError(`Cập nhật lỗi: ${e.message}`);
   }
   app.job.phase = "restart";
-  // Sau khi app này thoát: chạy bộ cài im lặng vào đúng thư mục, rồi mở lại app. Dùng cmd (PowerShell tách riêng khỏi app không chạy được).
-  const bat = path.join(os.tmpdir(), "max-proxy-update.cmd");
-  fs.writeFileSync(bat, [
-    "@echo off",
-    ":wait",
-    'tasklist /FI "PID eq %MP_PID%" 2>nul | find "%MP_PID%" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)',
-    'start "" /wait "%MP_SETUP%" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /DIR="%MP_DIR%"',
-    'del "%MP_SETUP%" >nul 2>&1',
-    "if not defined MP_OLD goto plain",
-    'start "" "%MP_DIR%\\Max Proxy.exe" --import-data "%MP_OLD%"',
-    "goto end",
-    ":plain",
-    'start "" "%MP_DIR%\\Max Proxy.exe"',
-    ":end",
-    '(goto) 2>nul & del "%~f0"',
-    "",
-  ].join("\r\n"));
+  // Sau khi app này thoát: chạy bộ cài im lặng vào đúng thư mục, rồi mở lại app.
+  // Dùng VBScript (wscript): chạy ẩn hoàn toàn. File .cmd thì Windows 11 hiện cửa sổ Terminal cho tasklist/find/ping,
+  // khách đóng cửa sổ đó là app không được mở lại; PowerShell tách riêng khỏi app thì không chạy.
+  const vbs = path.join(os.tmpdir(), "max-proxy-update.vbs");
+  const lines = [
+    'On Error Resume Next',
+    'Set sh = CreateObject("WScript.Shell")',
+    'Set env = sh.Environment("Process")',
+    'Set fso = CreateObject("Scripting.FileSystemObject")',
+    'Set wmi = GetObject("winmgmts:\\\\.\\root\\cimv2")',
+    'For i = 1 To 120',
+    '  If wmi.ExecQuery("SELECT ProcessId FROM Win32_Process WHERE ProcessId=" & env("MP_PID")).Count = 0 Then Exit For',
+    '  WScript.Sleep 500',
+    'Next',
+    'q = Chr(34)',
+    'sh.Run q & env("MP_SETUP") & q & " /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /DIR=" & q & env("MP_DIR") & q, 0, True',
+    'fso.DeleteFile env("MP_SETUP"), True',
+    'app = q & env("MP_DIR") & "\\Max Proxy.exe" & q',
+    'If env("MP_OLD") <> "" Then app = app & " --import-data " & q & env("MP_OLD") & q',
+    'sh.Run app, 1, False',
+    'fso.DeleteFile WScript.ScriptFullName, True',
+    '',
+  ];
+  fs.writeFileSync(vbs, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(lines.join("\r\n"), "utf16le")]));
   const env = { ...process.env, MP_PID: String(process.pid), MP_SETUP: setup, MP_DIR: INSTALL_DIR };
   delete env.MP_OLD;
   // Bản chạy rời: hồ sơ đang nằm cạnh file .exe cũ, mang sang bản cài.
   if (!INSTALLED && path.resolve(DATA_DIR) !== path.resolve(path.join(INSTALL_DIR, "data"))) env.MP_OLD = DATA_DIR;
-  spawn("cmd.exe", ["/d", "/c", bat], { env, detached: true, stdio: "ignore", windowsHide: true }).unref();
+  spawn("wscript.exe", ["//B", "//NoLogo", vbs], { env, detached: true, stdio: "ignore", windowsHide: true }).unref();
   setTimeout(() => {
     if (uiProc && uiProc.exitCode === null) spawnSync("taskkill", ["/PID", String(uiProc.pid), "/T", "/F"], { windowsHide: true });
     process.exit(0);
